@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 558e464cdc99efe40a3fa51f10da0781, type: 3}
+  m_Name: CardDatabase
+  m_EditorClassIdentifier: 
+  _cards:
+  - Id: CARD_PLACEHOLDER_PHYSICAL_NEW_SKILL
+    DisplayName: "\u5360\u4F4D\xB7\u7269\u7406\u65B0\u6280\u80FD"
+    CardType: 0
+    Element: 0
+    Description: "\u5360\u4F4D\u5361\u724C"
+  - Id: CARD_PLACEHOLDER_PHYSICAL_UPGRADE
+    DisplayName: "\u5360\u4F4D\xB7\u7269\u7406\u5347\u7EA7"
+    CardType: 1
+    Element: 0
+    Description: "\u5360\u4F4D\u5361\u724C"
+  - Id: CARD_PLACEHOLDER_ICE_NEW_SKILL
+    DisplayName: "\u5360\u4F4D\xB7\u51B0\u65B0\u6280\u80FD"
+    CardType: 0
+    Element: 1
+    Description: "\u5360\u4F4D\u5361\u724C"
+  - Id: CARD_PLACEHOLDER_ICE_UPGRADE
+    DisplayName: "\u5360\u4F4D\xB7\u51B0\u5347\u7EA7"
+    CardType: 1
+    Element: 1
+    Description: "\u5360\u4F4D\u5361\u724C"
+  - Id: CARD_PLACEHOLDER_FIRE_NEW_SKILL
+    DisplayName: "\u5360\u4F4D\xB7\u706B\u65B0\u6280\u80FD"
+    CardType: 0
+    Element: 2
+    Description: "\u5360\u4F4D\u5361\u724C"
+  - Id: CARD_PLACEHOLDER_FIRE_UPGRADE
+    DisplayName: "\u5360\u4F4D\xB7\u706B\u5347\u7EA7"
+    CardType: 1
+    Element: 2
+    Description: "\u5360\u4F4D\u5361\u724C"
+  - Id: CARD_PLACEHOLDER_LIGHTNING_NEW_SKILL
+    DisplayName: "\u5360\u4F4D\xB7\u96F7\u65B0\u6280\u80FD"
+    CardType: 0
+    Element: 3
+    Description: "\u5360\u4F4D\u5361\u724C"
+  - Id: CARD_PLACEHOLDER_LIGHTNING_UPGRADE
+    DisplayName: "\u5360\u4F4D\xB7\u96F7\u5347\u7EA7"
+    CardType: 1
+    Element: 3
+    Description: "\u5360\u4F4D\u5361\u724C"

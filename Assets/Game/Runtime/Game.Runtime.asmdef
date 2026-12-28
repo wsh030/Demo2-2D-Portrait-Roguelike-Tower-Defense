@@ -1,0 +1,7 @@
+{
+  "name": "Game.Runtime",
+  "rootNamespace": "Game",
+  "references": ["Game.Core"],
+  "includePlatforms": [],
+  "noEngineReferences": false
+}

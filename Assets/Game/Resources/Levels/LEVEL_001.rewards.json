@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "levelId": "LEVEL_001",
+  "firstClearCurrency": 100,
+  "repeatClearCurrency": 30,
+  "starRewards": [
+    { "stars": 1, "currency": 30 },
+    { "stars": 2, "currency": 50 },
+    { "stars": 3, "currency": 100 }
+  ]
+}

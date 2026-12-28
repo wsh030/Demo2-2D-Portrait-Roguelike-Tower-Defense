@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "LEVEL_001",
+  "displayName": "试作关卡：废铁前哨",
+  "waves": [
+    {
+      "startTime": 0.0,
+      "groups": [
+        { "startDelay": 0.0, "squadId": "SQUAD_TEST_A" },
+        { "startDelay": 2.0, "squadId": "SQUAD_TEST_B" }
+      ]
+    },
+    {
+      "startTime": 12.0,
+      "groups": [
+        { "startDelay": 0.0, "squadId": "SQUAD_TEST_B" },
+        { "startDelay": 1.5, "squadId": "SQUAD_TEST_A" }
+      ]
+    },
+    {
+      "startTime": 28.0,
+      "groups": [
+        { "startDelay": 0.0, "squadId": "SQUAD_TEST_B" },
+        { "startDelay": 2.0, "squadId": "SQUAD_TEST_A" },
+        { "startDelay": 4.0, "squadId": "SQUAD_TEST_C" }
+      ]
+    }
+  ],
+  "cardPool": [
+    "CARD_PLACEHOLDER_PHYSICAL_NEW_SKILL",
+    "CARD_PLACEHOLDER_PHYSICAL_UPGRADE",
+    "CARD_PLACEHOLDER_ICE_NEW_SKILL",
+    "CARD_PLACEHOLDER_ICE_UPGRADE",
+    "CARD_PLACEHOLDER_FIRE_NEW_SKILL",
+    "CARD_PLACEHOLDER_FIRE_UPGRADE",
+    "CARD_PLACEHOLDER_LIGHTNING_NEW_SKILL",
+    "CARD_PLACEHOLDER_LIGHTNING_UPGRADE"
+  ]
+}

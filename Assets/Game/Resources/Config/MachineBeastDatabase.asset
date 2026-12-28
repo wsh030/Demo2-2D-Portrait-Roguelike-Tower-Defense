@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63066bae0f3629b44a7d9952654f2de6, type: 3}
+  m_Name: MachineBeastDatabase
+  m_EditorClassIdentifier: 
+  _entries:
+  - Id: MB_SCAVENGER
+    DisplayName: "\u62FE\u8352\u8005"
+    Category: 0
+    MaxHp: 40
+    MoveSpeed: 0.06
+    DefenseDamage: 1
+    AttackDelay: 2
+    AttackInterval: 1
+    XpReward: 20
+    HasWeakness: 1
+    WeaknessElement: 0
+    HasResistance: 0
+    ResistanceElement: 0
+    TraitId: 
+    DropTable:
+    - ResourceId: RES_SCRAP
+      Chance: 0.2
+      MinCount: 1
+      MaxCount: 1
+    - ResourceId: 
+      Chance: 0.8
+      MinCount: 0
+      MaxCount: 0
+  - Id: MB_SCOUT
+    DisplayName: "\u4FA6\u5BDF\u5458"
+    Category: 0
+    MaxHp: 50
+    MoveSpeed: 0.06
+    DefenseDamage: 3
+    AttackDelay: 2
+    AttackInterval: 1
+    XpReward: 40
+    HasWeakness: 1
+    WeaknessElement: 0
+    HasResistance: 0
+    ResistanceElement: 0
+    TraitId: 
+    DropTable:
+    - ResourceId: RES_SPRING
+      Chance: 0.2
+      MinCount: 1
+      MaxCount: 1
+    - ResourceId: 
+      Chance: 0.8
+      MinCount: 0
+      MaxCount: 0
+  - Id: MB_BREACHER
+    DisplayName: "\u7A81\u7834\u624B"
+    Category: 0
+    MaxHp: 20
+    MoveSpeed: 0.12
+    DefenseDamage: 5
+    AttackDelay: 2
+    AttackInterval: 1
+    XpReward: 20
+    HasWeakness: 1
+    WeaknessElement: 1
+    HasResistance: 0
+    ResistanceElement: 0
+    TraitId: 
+    DropTable:
+    - ResourceId: RES_GEAR
+      Chance: 0.2
+      MinCount: 2
+      MaxCount: 3
+    - ResourceId: 
+      Chance: 0.8
+      MinCount: 0
+      MaxCount: 0
+  - Id: MB_BASTION
+    DisplayName: "\u5821\u5792"
+    Category: 1
+    MaxHp: 200
+    MoveSpeed: 0.03
+    DefenseDamage: 10
+    AttackDelay: 4
+    AttackInterval: 4
+    XpReward: 20
+    HasWeakness: 1
+    WeaknessElement: 2
+    HasResistance: 1
+    ResistanceElement: 0
+    TraitId: 
+    DropTable:
+    - ResourceId: RES_ALLOY
+      Chance: 0.5
+      MinCount: 1
+      MaxCount: 1
+    - ResourceId: RES_CORE
+      Chance: 0.5
+      MinCount: 1
+      MaxCount: 1

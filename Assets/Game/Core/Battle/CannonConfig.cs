@@ -1,0 +1,16 @@
+
+
+using System;
+
+namespace Game.Battle
+{
+    [Serializable]
+    public class CannonConfig 
+    {
+        public float BaseAttack;             // »ù´¡¹¥»÷Á¦
+        public float BaseCritRate;           // »ù´¡±©»÷ÂÊ£¨0~1£©
+        public float BaseCritDamage;         // »ù´¡±©»÷ÉËº¦£¨1.5 ±íÊ¾±©»÷Ôì³É 150% ÉËº¦£©
+        public float AttackRange;            // ¹¥»÷·¶Î§ / Éä³Ì
+        public float AttackInterval;         // ¹¥»÷¼ä¸ô
+    }
+}
