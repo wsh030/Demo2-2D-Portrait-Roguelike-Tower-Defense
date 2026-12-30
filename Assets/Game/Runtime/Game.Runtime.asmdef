@@ -1,7 +1,11 @@
 {
   "name": "Game.Runtime",
   "rootNamespace": "Game",
-  "references": ["Game.Core"],
+  "references": [
+	"Game.Core",
+	"Unity.TextMeshPro",
+	"UnityEngine.UI"
+  ],
   "includePlatforms": [],
   "noEngineReferences": false
 }

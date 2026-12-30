@@ -16,5 +16,5 @@ MonoBehaviour:
     BaseAttack: 10
     BaseCritRate: 0.2
     BaseCritDamage: 1.5
-    AttackRange: 1.5
+    AttackRange: 5
     AttackInterval: 0.5
