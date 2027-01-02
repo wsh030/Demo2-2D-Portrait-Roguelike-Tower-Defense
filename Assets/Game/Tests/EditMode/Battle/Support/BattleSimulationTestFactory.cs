@@ -8,8 +8,10 @@ namespace Game.Tests.Battle
 {
     internal static class BattleSimulationTestFactory
     {
-        // 创建测试用模拟：所有参数都有合理的默认值，
-        // 单个测试只传自己关心的配置，其余走默认。
+        // 测试统一使用的发射器和初始技能 ID
+        internal const string EmitterId = "EMITTER_TEST";
+        internal const string InitialSkillId = "SKILL_PHYSICAL_BULLET";
+
         internal static BattleSimulation Create(
             IReadOnlyList<ScheduledSquadCall> schedule,
             Float2 spawnAnchor,
@@ -17,24 +19,64 @@ namespace Game.Tests.Battle
             CannonConfig cannonConfig = null,
             Float2? cannonPosition = null,
             GameRulesConfig rulesConfig = null,
-            RunState state = null,
             CardPool cardPool = null,
             Random random = null,
-            int xpPerLevel = 100)
+            int xpPerLevel = 100,
+            float defenseMaxHp = 1000f,
+            ProgressionRuntime progression = null,
+            CardRuntime cards = null,
+            ResourceBagRuntime resources = null)
         {
+            CannonConfig config = cannonConfig ?? CreateDefaultCannonConfig();
+
+            var defenseLine = new DefenseLineSetup
+            {
+                Position = new Float2(0f, defenseLineY),
+                MaxHp = defenseMaxHp
+            };
+
+            var emitters = new[]
+            {
+                new EmitterSetup
+                {
+                    Id = EmitterId,
+                    Position = cannonPosition ?? new Float2(9999f, 9999f),
+                    Range = config.AttackRange
+                }
+            };
+
+            var skills = new[]
+            {
+                new SkillDefinition
+                {
+                    Id = InitialSkillId,
+                    DisplayName = "物理弹",
+                    Element = ElementType.Physical,
+                    Damage = config.BaseAttack,
+                    CritRate = config.BaseCritRate,
+                    CritDamage = config.BaseCritDamage,
+                    Cooldown = config.AttackInterval,
+                    TargetRule = SkillTargetRule.NearestToDefenseLine,
+                    EmitterId = EmitterId,
+                    IsInitial = true
+                }
+            };
+
             var setup = new BattleSetup(
                 schedule,
                 spawnAnchor,
-                defenseLineY,
-                cannonConfig ?? CreateDefaultCannonConfig(),
-                cannonPosition ?? new Float2(9999f, 9999f),
+                defenseLine,
+                emitters,
+                skills,
                 rulesConfig ?? CreateDefaultRulesConfig(),
                 cardPool ?? CreateDefaultCardPool(),
                 xpPerLevel);
 
             return new BattleSimulation(
                 setup,
-                state ?? CreateDefaultRunState(),
+                progression ?? CreateDefaultProgression(),
+                cards ?? CreateDefaultCards(),
+                resources ?? CreateDefaultResources(),
                 random ?? new Random(1));
         }
 
@@ -61,16 +103,26 @@ namespace Game.Tests.Battle
             };
         }
 
-        internal static RunState CreateDefaultRunState()
+        internal static ProgressionRuntime CreateDefaultProgression()
         {
-            return new RunState
+            return new ProgressionRuntime
             {
-                DefenseMaxHp = 1000f,
-                DefenseHp = 1000f,
                 RunLevel = 1,
-                Xp = 0,
+                Xp = 0
+            };
+        }
+
+        internal static CardRuntime CreateDefaultCards()
+        {
+            return new CardRuntime
+            {
                 PendingLevelUps = 0
             };
+        }
+
+        internal static ResourceBagRuntime CreateDefaultResources()
+        {
+            return new ResourceBagRuntime();
         }
 
         internal static CardPool CreateDefaultCardPool()

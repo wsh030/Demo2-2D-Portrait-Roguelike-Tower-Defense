@@ -60,11 +60,6 @@ namespace Game.Tests.Battle
                 ResistanceMultiplier = 0.75f
             };
 
-            var state = new RunState
-            {
-                DefenseMaxHp = defenseHp,
-                DefenseHp = defenseHp
-            };
 
             return BattleSimulationTestFactory.Create(
     schedule,
@@ -73,7 +68,7 @@ namespace Game.Tests.Battle
     cannonConfig,
     new Float2(9999f, 9999f),
     rulesConfig: rules,
-    state: state,
+    defenseMaxHp: defenseHp,
     random: new Random(1));
         }
         private static CardPool CreateTestCardPool()
@@ -98,7 +93,7 @@ namespace Game.Tests.Battle
 
             IReadOnlyList<BattleFact> waiting = simulation.Advance(1.9f);
 
-            Assert.That(simulation.State.DefenseHp, Is.EqualTo(100f));
+            Assert.That(simulation.Defense.Hp, Is.EqualTo(100f));
             Assert.That(waiting.OfType<DefenseDamaged>(), Is.Empty);
 
             IReadOnlyList<BattleFact> attacked = simulation.Advance(0.2f);
@@ -108,8 +103,8 @@ namespace Game.Tests.Battle
             Assert.That(damage.SourceInstanceId, Is.EqualTo(1));
             Assert.That(damage.Amount, Is.EqualTo(5f));
             Assert.That(damage.DefenseHpAfter, Is.EqualTo(95f));
-            Assert.That(simulation.State.DefenseHp, Is.EqualTo(95f));
-            Assert.That(simulation.State.Outcome, Is.Null);
+            Assert.That(simulation.Defense.Hp, Is.EqualTo(95f));
+            Assert.That(simulation.Outcome, Is.Null);
             Assert.That(attacked.OfType<BattleEnded>(), Is.Empty);
         }
 
@@ -124,8 +119,8 @@ namespace Game.Tests.Battle
 
             simulation.Advance(1.1f); // µÚÒ»´Î¹¥»÷£º3 ¡ú 1
 
-            Assert.That(simulation.State.DefenseHp, Is.EqualTo(1f));
-            Assert.That(simulation.State.Outcome, Is.Null);
+            Assert.That(simulation.Defense.Hp, Is.EqualTo(1f));
+            Assert.That(simulation.Outcome, Is.Null);
 
             IReadOnlyList<BattleFact> fatal = simulation.Advance(0.6f);
 
@@ -133,15 +128,15 @@ namespace Game.Tests.Battle
             BattleEnded ended = fatal.OfType<BattleEnded>().Single();
 
             Assert.That(damage.DefenseHpAfter, Is.EqualTo(0f));
-            Assert.That(simulation.State.DefenseHp, Is.EqualTo(0f));
-            Assert.That(simulation.State.Outcome, Is.EqualTo(RunOutcome.Defeat));
+            Assert.That(simulation.Defense.Hp, Is.EqualTo(0f));
+            Assert.That(simulation.Outcome, Is.EqualTo(RunOutcome.Defeat));
             Assert.That(ended.Outcome, Is.EqualTo(RunOutcome.Defeat));
 
             IReadOnlyList<BattleFact> later = simulation.Advance(10f);
 
             Assert.That(later, Is.Empty);
-            Assert.That(simulation.State.DefenseHp, Is.EqualTo(0f));
-            Assert.That(simulation.State.Outcome, Is.EqualTo(RunOutcome.Defeat));
+            Assert.That(simulation.Defense.Hp, Is.EqualTo(0f));
+            Assert.That(simulation.Outcome, Is.EqualTo(RunOutcome.Defeat));
         }
 
         [Test]
@@ -187,11 +182,6 @@ namespace Game.Tests.Battle
                 ResistanceMultiplier = 0.75f
             };
 
-            var state = new RunState
-            {
-                DefenseMaxHp = 100f,
-                DefenseHp = 100f
-            };
 
             var simulation = BattleSimulationTestFactory.Create(
                 schedule,
@@ -200,9 +190,9 @@ namespace Game.Tests.Battle
                 cannonConfig,
                 new Float2(0f, 0f),
                 rules,
-                state,
-                CreateTestCardPool(),
-    new System.Random(1));
+                cardPool: CreateTestCardPool(),
+                random: new System.Random(1),
+                defenseMaxHp: 100f);
 
             IReadOnlyList<BattleFact> facts = simulation.Advance(0f);
 
@@ -211,7 +201,7 @@ namespace Game.Tests.Battle
                 Is.EqualTo(new[]
                 {
                     typeof(EnemySpawned),
-                    typeof(CannonFired),
+                    typeof(SkillCast),
                     typeof(EnemyDamaged),
                     typeof(EnemyDied),
                     typeof(BattleEnded)
@@ -220,11 +210,11 @@ namespace Game.Tests.Battle
             Assert.That(
                 facts.OfType<BattleEnded>().Single().Outcome,
                 Is.EqualTo(RunOutcome.Victory));
-            Assert.That(simulation.State.Outcome, Is.EqualTo(RunOutcome.Victory));
+            Assert.That(simulation.Outcome, Is.EqualTo(RunOutcome.Victory));
             Assert.That(simulation.Enemies, Is.Empty);
 
             Assert.That(simulation.Advance(5f), Is.Empty);
-            Assert.That(simulation.State.DefenseHp, Is.EqualTo(100f));
+            Assert.That(simulation.Defense.Hp, Is.EqualTo(100f));
         }
 
         [Test]
@@ -278,11 +268,6 @@ namespace Game.Tests.Battle
                 ResistanceMultiplier = 0.75f
             };
 
-            var state = new RunState
-            {
-                DefenseMaxHp = 100f,
-                DefenseHp = 100f
-            };
 
             var simulation = BattleSimulationTestFactory.Create(
                 schedule,
@@ -291,9 +276,9 @@ namespace Game.Tests.Battle
                 cannonConfig,
                 new Float2(9999f, 9999f),
                 rules,
-                state,
-                CreateTestCardPool(),
-    new System.Random(1));
+                cardPool: CreateTestCardPool(),
+                random: new System.Random(1),
+                defenseMaxHp: 100f);
 
             simulation.Advance(0f);
             simulation.Advance(0.01f);
@@ -301,8 +286,8 @@ namespace Game.Tests.Battle
             IReadOnlyList<BattleFact> facts = simulation.Advance(1f);
 
             Assert.That(facts.OfType<DefenseDamaged>().Count(), Is.EqualTo(2));
-            Assert.That(simulation.State.DefenseHp, Is.EqualTo(90f));
-            Assert.That(simulation.State.Outcome, Is.Null);
+            Assert.That(simulation.Defense.Hp, Is.EqualTo(90f));
+            Assert.That(simulation.Outcome, Is.Null);
         }
     }
 }

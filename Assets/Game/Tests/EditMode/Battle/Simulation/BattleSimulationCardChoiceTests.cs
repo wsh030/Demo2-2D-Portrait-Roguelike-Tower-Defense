@@ -72,12 +72,13 @@ namespace Game.Tests.Battle
                 ResistanceMultiplier = 0.75f
             };
 
-            var state = new RunState
+            var progression = new ProgressionRuntime
             {
-                DefenseMaxHp = 100f,
-                DefenseHp = 100f,
                 RunLevel = initialLevel,
-                Xp = initialXp,
+                Xp = initialXp
+            };
+            var cards = new CardRuntime
+            {
                 PendingLevelUps = 0
             };
 
@@ -88,10 +89,12 @@ namespace Game.Tests.Battle
                 cannonConfig,
                 new Float2(0f, 0f),
                 rulesConfig: rules,
-                state: state,
+                progression: progression,
+                cards: cards,
                 cardPool: CreateCardPool(),
                 random: new Random(1),
-                xpPerLevel: xpPerLevel);
+                xpPerLevel: xpPerLevel,
+                defenseMaxHp: 100f);
         }
 
         // 测试：选择合法下标后，对应卡牌加入 AcquiredCards，候选卡清空，待处理升级减一；
@@ -104,7 +107,7 @@ namespace Game.Tests.Battle
 
             simulation.Advance(0f);
 
-            string chosenId = simulation.State.CardOffers[1];
+            string chosenId = simulation.Cards.CardOffers[1];
 
             IReadOnlyList<BattleFact> facts = simulation.ChooseCard(1);
 
@@ -113,10 +116,10 @@ namespace Game.Tests.Battle
                 Is.EqualTo(new[] { typeof(CardChosen) }));
 
             Assert.That(facts.OfType<CardChosen>().Single().CardId, Is.EqualTo(chosenId));
-            Assert.That(simulation.State.AcquiredCards.ToArray(), Is.EqualTo(new[] { chosenId }));
-            Assert.That(simulation.State.CardOffers, Is.Empty);
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(0));
-            Assert.That(simulation.State.RerollUsed, Is.False);
+            Assert.That(simulation.Cards.AcquiredCards.ToArray(), Is.EqualTo(new[] { chosenId }));
+            Assert.That(simulation.Cards.CardOffers, Is.Empty);
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(0));
+            Assert.That(simulation.Cards.RerollUsed, Is.False);
 
             IReadOnlyList<BattleFact> resumed = simulation.Advance(2f);
 
@@ -132,14 +135,14 @@ namespace Game.Tests.Battle
 
             simulation.Advance(0f);
 
-            string[] offersBefore = simulation.State.CardOffers.ToArray();
+            string[] offersBefore = simulation.Cards.CardOffers.ToArray();
 
             Assert.That(simulation.ChooseCard(-1), Is.Empty);
             Assert.That(simulation.ChooseCard(3), Is.Empty);
 
-            Assert.That(simulation.State.AcquiredCards, Is.Empty);
-            Assert.That(simulation.State.CardOffers.ToArray(), Is.EqualTo(offersBefore));
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(1));
+            Assert.That(simulation.Cards.AcquiredCards, Is.Empty);
+            Assert.That(simulation.Cards.CardOffers.ToArray(), Is.EqualTo(offersBefore));
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(1));
         }
 
         // 测试：还有多次升级待处理时，选完一次会立刻展示下一组三张新候选卡，
@@ -159,11 +162,11 @@ namespace Game.Tests.Battle
                 facts.Select(fact => fact.GetType()),
                 Is.EqualTo(new[] { typeof(CardChosen), typeof(CardOffersPresented) }));
 
-            Assert.That(simulation.State.AcquiredCards.Count, Is.EqualTo(1));
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(3));
-            Assert.That(simulation.State.CardOffers.Count, Is.EqualTo(3));
-            Assert.That(simulation.State.CardOffers.Distinct().Count(), Is.EqualTo(3));
-            Assert.That(simulation.State.RerollUsed, Is.False);
+            Assert.That(simulation.Cards.AcquiredCards.Count, Is.EqualTo(1));
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(3));
+            Assert.That(simulation.Cards.CardOffers.Count, Is.EqualTo(3));
+            Assert.That(simulation.Cards.CardOffers.Distinct().Count(), Is.EqualTo(3));
+            Assert.That(simulation.Cards.RerollUsed, Is.False);
         }
 
         // 测试：每级第一次重抽成功，替换三张候选卡、设置 RerollUsed 为 true，
@@ -181,20 +184,20 @@ namespace Game.Tests.Battle
 
             Assert.That(rerolled.CardIds.Length, Is.EqualTo(3));
             Assert.That(rerolled.CardIds.Distinct().Count(), Is.EqualTo(3));
-            Assert.That(simulation.State.CardOffers.ToArray(), Is.EqualTo(rerolled.CardIds));
-            Assert.That(simulation.State.RerollUsed, Is.True);
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(1));
-            Assert.That(simulation.State.AcquiredCards, Is.Empty);
+            Assert.That(simulation.Cards.CardOffers.ToArray(), Is.EqualTo(rerolled.CardIds));
+            Assert.That(simulation.Cards.RerollUsed, Is.True);
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(1));
+            Assert.That(simulation.Cards.AcquiredCards, Is.Empty);
 
-            string[] offersAfterFirstReroll = simulation.State.CardOffers.ToArray();
+            string[] offersAfterFirstReroll = simulation.Cards.CardOffers.ToArray();
 
             IReadOnlyList<BattleFact> second = simulation.RerollCards();
 
             Assert.That(second, Is.Empty);
-            Assert.That(simulation.State.CardOffers.ToArray(),
+            Assert.That(simulation.Cards.CardOffers.ToArray(),
                 Is.EqualTo(offersAfterFirstReroll));
-            Assert.That(simulation.State.RerollUsed, Is.True);
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(1));
+            Assert.That(simulation.Cards.RerollUsed, Is.True);
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(1));
         }
 
         // 测试：跳过后不获得卡牌，候选卡清空，待处理升级减一；
@@ -213,10 +216,10 @@ namespace Game.Tests.Battle
                 facts.Select(fact => fact.GetType()),
                 Is.EqualTo(new[] { typeof(CardOfferSkipped), typeof(CardOffersPresented) }));
 
-            Assert.That(simulation.State.AcquiredCards, Is.Empty);
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(3));
-            Assert.That(simulation.State.CardOffers.Count, Is.EqualTo(3));
-            Assert.That(simulation.State.RerollUsed, Is.False);
+            Assert.That(simulation.Cards.AcquiredCards, Is.Empty);
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(3));
+            Assert.That(simulation.Cards.CardOffers.Count, Is.EqualTo(3));
+            Assert.That(simulation.Cards.RerollUsed, Is.False);
         }
     }
 }

@@ -60,12 +60,13 @@ namespace Game.Tests.Battle
                 ResistanceMultiplier = 0.75f
             };
 
-            var state = new RunState
+            var progression = new ProgressionRuntime
             {
-                DefenseMaxHp = 100f,
-                DefenseHp = 100f,
                 RunLevel = initialLevel,
-                Xp = initialXp,
+                Xp = initialXp
+            };
+            var cards = new CardRuntime
+            {
                 PendingLevelUps = 0
             };
 
@@ -76,10 +77,12 @@ namespace Game.Tests.Battle
                 cannonConfig,
                 new Float2(0f, 0f),
                 rules,
-                state,
                 CreateTestCardPool(),
                 new System.Random(1),
-                xpPerLevel);
+                xpPerLevel,
+                defenseMaxHp: 100f,
+                progression: progression,
+                cards: cards);
         }
 
         private static CardPool CreateTestCardPool()
@@ -105,9 +108,9 @@ namespace Game.Tests.Battle
             IReadOnlyList<BattleFact> facts = simulation.Advance(0f);
 
             Assert.That(facts.OfType<EnemyDied>().Count(), Is.EqualTo(1));
-            Assert.That(simulation.State.Xp, Is.EqualTo(40));
-            Assert.That(simulation.State.RunLevel, Is.EqualTo(1));
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(0));
+            Assert.That(simulation.Progression.Xp, Is.EqualTo(40));
+            Assert.That(simulation.Progression.RunLevel, Is.EqualTo(1));
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(0));
         }
 
         // 测试：击杀后经验达到升级阈值时消耗一级所需经验、等级加一、待选升级次数加一，剩余经验保留。
@@ -122,9 +125,9 @@ namespace Game.Tests.Battle
 
             simulation.Advance(0f);
 
-            Assert.That(simulation.State.Xp, Is.EqualTo(10));
-            Assert.That(simulation.State.RunLevel, Is.EqualTo(2));
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(1));
+            Assert.That(simulation.Progression.Xp, Is.EqualTo(10));
+            Assert.That(simulation.Progression.RunLevel, Is.EqualTo(2));
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(1));
         }
 
         // 测试：一次击杀给予的经验足够跨越多个阈值时，可以连续升多级，每一级都增加一次待选升级。
@@ -139,9 +142,9 @@ namespace Game.Tests.Battle
 
             simulation.Advance(0f);
 
-            Assert.That(simulation.State.Xp, Is.EqualTo(5));
-            Assert.That(simulation.State.RunLevel, Is.EqualTo(5));
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(4));
+            Assert.That(simulation.Progression.Xp, Is.EqualTo(5));
+            Assert.That(simulation.Progression.RunLevel, Is.EqualTo(5));
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(4));
         }
     }
 }

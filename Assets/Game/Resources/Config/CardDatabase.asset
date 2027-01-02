@@ -18,38 +18,50 @@ MonoBehaviour:
     CardType: 0
     Element: 0
     Description: "\u5360\u4F4D\u5361\u724C"
+    Modifiers: []
   - Id: CARD_PLACEHOLDER_PHYSICAL_UPGRADE
-    DisplayName: "\u5360\u4F4D\xB7\u7269\u7406\u5347\u7EA7"
+    DisplayName: "\u653B\u51FB\u5F3A\u5316"
     CardType: 1
     Element: 0
-    Description: "\u5360\u4F4D\u5361\u724C"
+    Description: "\u5927\u70AE\u653B\u51FB\u529B+20%"
+    Modifiers:
+    - TargetSkillId: SKILL_PHYSICAL_BULLET
+      Stat: 0
+      Operation: 1
+      Value: 0.2
   - Id: CARD_PLACEHOLDER_ICE_NEW_SKILL
     DisplayName: "\u5360\u4F4D\xB7\u51B0\u65B0\u6280\u80FD"
     CardType: 0
     Element: 1
     Description: "\u5360\u4F4D\u5361\u724C"
+    Modifiers: []
   - Id: CARD_PLACEHOLDER_ICE_UPGRADE
     DisplayName: "\u5360\u4F4D\xB7\u51B0\u5347\u7EA7"
     CardType: 1
     Element: 1
     Description: "\u5360\u4F4D\u5361\u724C"
+    Modifiers: []
   - Id: CARD_PLACEHOLDER_FIRE_NEW_SKILL
     DisplayName: "\u5360\u4F4D\xB7\u706B\u65B0\u6280\u80FD"
     CardType: 0
     Element: 2
     Description: "\u5360\u4F4D\u5361\u724C"
+    Modifiers: []
   - Id: CARD_PLACEHOLDER_FIRE_UPGRADE
     DisplayName: "\u5360\u4F4D\xB7\u706B\u5347\u7EA7"
     CardType: 1
     Element: 2
     Description: "\u5360\u4F4D\u5361\u724C"
+    Modifiers: []
   - Id: CARD_PLACEHOLDER_LIGHTNING_NEW_SKILL
     DisplayName: "\u5360\u4F4D\xB7\u96F7\u65B0\u6280\u80FD"
     CardType: 0
     Element: 3
     Description: "\u5360\u4F4D\u5361\u724C"
+    Modifiers: []
   - Id: CARD_PLACEHOLDER_LIGHTNING_UPGRADE
     DisplayName: "\u5360\u4F4D\xB7\u96F7\u5347\u7EA7"
     CardType: 1
     Element: 3
     Description: "\u5360\u4F4D\u5361\u724C"
+    Modifiers: []

@@ -355,6 +355,7 @@ GameObject:
   - component: {fileID: 6287980253729999752}
   - component: {fileID: 542883952535315722}
   - component: {fileID: 6163858044658720265}
+  - component: {fileID: 7731351951571942903}
   - component: {fileID: 1042682207978548827}
   m_Layer: 5
   m_Name: Card
@@ -442,7 +443,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 0
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
@@ -467,6 +468,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!225 &7731351951571942903
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7200595132948509829}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!114 &1042682207978548827
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -482,3 +495,5 @@ MonoBehaviour:
   _button: {fileID: 6163858044658720265}
   _cardName: {fileID: 5361736542005270876}
   _descriptionText: {fileID: 6134697272090592191}
+  _visualGroup: {fileID: 7731351951571942903}
+  _pressedAlpha: 0.75

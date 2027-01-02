@@ -1,6 +1,0 @@
-
-
-namespace Game.Battle
-{
-    
-}

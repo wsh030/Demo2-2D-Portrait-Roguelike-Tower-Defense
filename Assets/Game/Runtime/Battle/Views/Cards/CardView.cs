@@ -2,15 +2,21 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Game.Battle
 {
-    public class CardView : MonoBehaviour
+    public class CardView : MonoBehaviour,IPointerDownHandler,IPointerUpHandler
     {
         [SerializeField] private Button _button;
         [SerializeField] private TMP_Text _cardName;
         [SerializeField] private TMP_Text _descriptionText;
+
+        [SerializeField] private CanvasGroup _visualGroup;
+
+        [Tooltip("点击透明度")]
+        [SerializeField] private float _pressedAlpha = 0.75f;
 
         private int _offerIndex = -1;
 
@@ -23,6 +29,7 @@ namespace Game.Battle
             _button.interactable = false;//不可交互
             _button.onClick.AddListener(HandleClick);//绑定方法
         }
+
 
         private void OnDestroy()
         {
@@ -50,6 +57,16 @@ namespace Game.Battle
             if (_offerIndex < 0) return;
 
             Clicked?.Invoke(_offerIndex);
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            _visualGroup.alpha = _pressedAlpha;
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            _visualGroup.alpha = 1f;
         }
     }
 }

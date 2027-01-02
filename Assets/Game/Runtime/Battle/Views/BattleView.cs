@@ -42,8 +42,8 @@ namespace Game.Battle
                     CreateEnemy(spawned);
                 else if (fact is EnemyDied died)
                     RemoveEnemy(died.InstanceId);
-                else if (fact is CannonFired fired)
-                    _cannonView.PlayFire(ToWorld(fired.TargetPosition));
+                else if (fact is SkillCast cast && cast.SkillId == "SKILL_PHYSICAL_BULLET")
+                    _cannonView.PlayFire(ToWorld(cast.TargetPosition));
                 else if (fact is EnemyDamaged damaged)
                     _damageNumbersView.Show(damaged);
             }

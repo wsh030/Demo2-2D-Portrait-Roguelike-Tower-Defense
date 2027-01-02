@@ -1370,6 +1370,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6163858044658720265, guid: c29ed49c80b1a444ca64c73cd86deff4, type: 3}
+      propertyPath: m_Transition
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7200595132948509829, guid: c29ed49c80b1a444ca64c73cd86deff4, type: 3}
       propertyPath: m_Name
       value: Card_1
@@ -1447,7 +1451,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d81e2f4a424960a44822fe3e6a485b7b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _cannonConfig: {fileID: 11400000, guid: ec24c71addaaa2f4680df14e67f90b9b, type: 2}
+  _cannonDefinition:
+    Id: 
+    Range: 0
   _lineColor: {r: 1, g: 0.96630067, b: 0.19999999, a: 1}
 --- !u!1 &1270130516
 GameObject:

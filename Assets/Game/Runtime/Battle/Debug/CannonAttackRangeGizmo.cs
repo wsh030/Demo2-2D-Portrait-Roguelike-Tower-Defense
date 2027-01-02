@@ -4,17 +4,17 @@ namespace Game.Battle
 {
     public sealed class CannonAttackRangeGizmo : MonoBehaviour
     {
-        [SerializeField] private CannonConfigAsset _cannonConfig;
+        [SerializeField] private EmitterDefinition _cannonDefinition;
         [SerializeField] private Color _lineColor = new Color(1f, 0.85f, 0.2f, 1f);
 
 
 
         private void OnDrawGizmosSelected()
         {
-            if (_cannonConfig == null)
+            if (_cannonDefinition == null)
                 return;
 
-            float radius = _cannonConfig.Config.AttackRange;
+            float radius = _cannonDefinition.Range;
 
             if (radius <= 0f)
                 return;

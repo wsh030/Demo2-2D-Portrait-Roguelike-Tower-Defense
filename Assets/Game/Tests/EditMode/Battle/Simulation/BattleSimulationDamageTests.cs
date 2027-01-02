@@ -59,11 +59,6 @@ namespace Game.Tests.Battle
                 WeaknessMultiplier = 1.5f,
                 ResistanceMultiplier = 0.75f
             };
-            var state = new RunState
-            {
-                DefenseMaxHp = 1000f,
-                DefenseHp = 1000f
-            };
             return BattleSimulationTestFactory.Create(
                 schedule,
                 new Float2(0f, 2f),
@@ -71,7 +66,6 @@ namespace Game.Tests.Battle
                 cannonConfig,
                 new Float2(0f, 0f),
                 rulesConfig: rules,
-                state: state,
                 random: new Random(1));
 
         }
@@ -91,12 +85,12 @@ namespace Game.Tests.Battle
                 Is.EqualTo(new[]
                 {
                     typeof(EnemySpawned),
-                    typeof(CannonFired),
+                    typeof(SkillCast ),
                     typeof(EnemyDamaged)
                 }));
 
             EnemySpawned spawned = facts.OfType<EnemySpawned>().Single();
-            CannonFired shot = facts.OfType<CannonFired>().Single();
+            SkillCast shot = facts.OfType<SkillCast>().Single();
             EnemyDamaged hit = facts.OfType<EnemyDamaged>().Single();
 
             Assert.That(shot.TargetInstanceId, Is.EqualTo(spawned.InstanceId));
@@ -129,7 +123,7 @@ namespace Game.Tests.Battle
             facts.Select(fact => fact.GetType()),
             Is.EqualTo(new[]
             {
-                typeof(CannonFired),
+                typeof(SkillCast ),
                 typeof(EnemyDamaged),
                 typeof(EnemyDied),
                  typeof(BattleEnded)
@@ -139,7 +133,7 @@ namespace Game.Tests.Battle
             facts.OfType<BattleEnded>().Single().Outcome,
             Is.EqualTo(RunOutcome.Victory));
 
-            CannonFired shot = facts.OfType<CannonFired>().Single();
+            SkillCast shot = facts.OfType<SkillCast>().Single();
             EnemyDamaged hit = facts.OfType<EnemyDamaged>().Single();
             EnemyDied died = facts.OfType<EnemyDied>().Single();
 
@@ -167,7 +161,7 @@ namespace Game.Tests.Battle
 
             IReadOnlyList<BattleFact> later = simulation.Advance(5f);
 
-            Assert.That(later.OfType<CannonFired>(), Is.Empty);
+            Assert.That(later.OfType<SkillCast>(), Is.Empty);
             Assert.That(later.OfType<EnemyDamaged>(), Is.Empty);
             Assert.That(later.OfType<EnemyDied>(), Is.Empty);
             Assert.That(simulation.Enemies, Is.Empty);

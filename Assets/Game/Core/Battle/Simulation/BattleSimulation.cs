@@ -1,70 +1,80 @@
 
 using Game.Run;
-using Game.Save;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Runtime.InteropServices;
-using System.Xml.Schema;
-using Unity.Android.Gradle;
+
+
 
 namespace Game.Battle
 {
     public sealed class BattleSimulation//战斗模拟
     {
-        
+        //运行时状态
+        private readonly BattleClockRuntime _clock;//时间推进，过去多久
+        private readonly SquadSpawnerRuntime _spawner;//小队调度表，下一个是谁
+        private readonly EnemyRegistryRuntime _enemyRegistry;//场上怪注册表，此时场上有何怪，下一只是什么
+        private readonly DefenseLineRuntime _defense;//防线，血
+        private readonly ProgressionRuntime _progression;//等级进度
+        private readonly CardRuntime _cards;//获得的卡与待选卡
+        private readonly ResourceBagRuntime _resources;//掉落物口袋里有什么
+        private readonly Dictionary<string, EmitterRuntime> _emitters;//发射器
+        private readonly List<SkillRuntime> _skills = new List<SkillRuntime>(); //技能
 
-        //机械兽
-        private readonly IReadOnlyList<ScheduledSquadCall> _schedule;//小队安排表
-        private readonly Float2 _spawnAnchor;//生成锚点
-        private readonly List<EnemyRuntime> _enemies = new List<EnemyRuntime>();//维护一个此时的敌人名单。生成加，死亡减
-        //机械兽初始
-        private float _elapsedTime;//默认为0
-        private int _nextCallIndex;//下一个小队安排
-        private int _nextInstanceId = 1;
+        public BattleClockRuntime Clock => _clock;
+        public DefenseLineRuntime Defense => _defense;
+        public ProgressionRuntime Progression => _progression;
+        public CardRuntime Cards => _cards;
+        public ResourceBagRuntime Resources => _resources;
 
 
-        //防线
-        private readonly float _defenseLineY;
+        public IReadOnlyList<EnemyRuntime> Enemies => _enemyRegistry.Enemies;
 
-        //大炮
-        private readonly CannonRuntime _cannon;
-        private readonly float _attackRangeSquared;//攻击范围
-        private readonly int _xpPreLevel;//-占位-
+
+        public RunOutcome? Outcome { get; private set; }
 
         //游戏规则
         private readonly GameRulesConfig _rules;
         private readonly Random _random;
-        
-        //游戏状态
-        private readonly RunState _state;
         private readonly CardPool _cardPool;
-
-        public IReadOnlyList<EnemyRuntime> Enemies => _enemies;
-        public RunState State => _state;
-
+        private readonly int _xpPreLevel;
         public BattleSimulation(
             BattleSetup setup,
-            RunState runState,
+            ProgressionRuntime progression,
+            CardRuntime cards,
+            ResourceBagRuntime resources,
             Random random=null)
         {
             if (setup == null)
                 throw new ArgumentNullException(nameof(setup));
-            if (runState == null)
-                throw new ArgumentNullException(nameof(runState));
+            if (progression == null)
+                throw new ArgumentNullException(nameof(progression));
+            if (cards == null)
+                throw new ArgumentNullException(nameof(cards));
+            if (resources == null)
+                throw new ArgumentNullException(nameof(resources));
 
-            _schedule = setup.Schedule;
-            _spawnAnchor = setup.SpawnAnchor;
+            _clock = new BattleClockRuntime();
+            _spawner = new SquadSpawnerRuntime(setup.Schedule, setup.SpawnAnchor);
+            _enemyRegistry = new EnemyRegistryRuntime();
+            _defense = new DefenseLineRuntime(setup.DefenseLine);
+            _progression = progression;
+            _cards = cards;
+            _resources = resources;
+            _emitters = new Dictionary<string, EmitterRuntime>();
+            foreach(EmitterSetup emitter in setup.Emitters)
+            {
+                _emitters.Add(emitter.Id, new EmitterRuntime(emitter));
+            }
+            foreach(SkillDefinition definition in setup.Skills)
+            {
+                if (!definition.IsInitial) continue;
+                _skills.Add(new SkillRuntime(definition, _emitters[definition.EmitterId]));
+            }
 
-            _defenseLineY = setup.DefenseLineY;
 
-            _cannon = new CannonRuntime(setup.CannonConfig, setup.CannonPosition);
-            _attackRangeSquared = setup.CannonConfig.AttackRange * setup.CannonConfig.AttackRange;
-
-            _rules = setup.RulesConfig;
-            _state = runState;
+            //规则
+            _rules = setup.RulesConfig; 
             _cardPool = setup.CardPool;
-
             _random = random ?? new Random();
             _xpPreLevel = setup.XpPerLevel;
         }
@@ -78,11 +88,12 @@ namespace Game.Battle
 
             var facts = new List<BattleFact>();//生成的事实
 
-            if (_state.Outcome.HasValue) return facts;//游戏结束
-            if (_state.CardOffers.Count > 0) return facts;//卡牌选择，暂停时间。
+            if (Outcome.HasValue) return facts;//游戏结束
 
+            if (_cards.CardOffers.Count > 0) return facts;//卡牌选择，暂停时间。
 
-            _elapsedTime += deltaTime;
+            //时间推进
+            _clock.Advance(deltaTime);
             //敌人生成
             SpawnDueSquads(facts);
 
@@ -92,8 +103,8 @@ namespace Game.Battle
             //敌人攻击
             UpdateEnemyAttacks(deltaTime, facts);
 
-            //大炮索敌开火
-            OpenCannonFire(deltaTime,facts);
+            //己方释放技能
+            UpdateSkills(deltaTime,facts);
 
             //子弹检测
 
@@ -103,31 +114,22 @@ namespace Game.Battle
             //特殊情况判断-连升触发连续抽卡
             //数值设计上要一般避免连升这种情况，触发三选一事件应该是接近log递增的，x轴为游戏时间（不包括暂停），y轴为[此刻触发三选一所需的时间]。即升级所需经验每级递增。
             //特殊情况，比如击杀奖励怪，超级杀伤AOE伤害，可能触发。
-            if (!_state.Outcome.HasValue) TryOpenNextCardOffer(facts);
+            if (!Outcome.HasValue) TryOpenNextCardOffer(facts);
 
             return facts;//目前可能有事实：小队生成、大炮开火&（目标受伤|目标死亡）
         }
         private void SpawnDueSquads(List<BattleFact> facts)//生成此刻小队
         {
-            while (_nextCallIndex < _schedule.Count &&
-                   _schedule[_nextCallIndex].DueTime <= _elapsedTime)//同一时间多个小队生成，则进入循环。
+            while (_spawner.TryTakeDue(_clock.ElapsedTime,out ScheduledSquadCall call))//同一时间多个小队生成，则进入循环。
             {
-                ScheduledSquadCall call = _schedule[_nextCallIndex];
-                _nextCallIndex++;
 
                 foreach (ResolvedSquadMember member in call.Squad.Members)
                 {
                     Float2 position = new Float2(
-                        _spawnAnchor.X + member.FormationOffset.X,
-                        _spawnAnchor.Y + member.FormationOffset.Y);
+                        _spawner.SpawnAnchor.X + member.FormationOffset.X,
+                        _spawner.SpawnAnchor.Y + member.FormationOffset.Y);
 
-                    
-                    var enemy = new EnemyRuntime(
-                        _nextInstanceId++,//写入再后自增
-                        member.Definition,
-                        position);
-
-                    _enemies.Add(enemy);
+                    EnemyRuntime enemy =  _enemyRegistry.AddEnemy(member.Definition, position);
 
                     facts.Add(new EnemySpawned
                     {
@@ -141,33 +143,47 @@ namespace Game.Battle
 
         private void MoveEnemies(float deltaTime)
         {
-            foreach(EnemyRuntime enemy in _enemies)
+            foreach(EnemyRuntime enemy in Enemies)
             {
-                enemy.UpdateMovement(_defenseLineY, deltaTime);
+                enemy.UpdateMovement(_defense.Position.Y, deltaTime);
             }
         }
 
-
-        private void OpenCannonFire(float deltaTime, List<BattleFact> fasts)
+        //处理技能
+        private void UpdateSkills(float deltaTime, List<BattleFact> fasts)
         {
-            _cannon.TickCooldown(deltaTime);
-            if (!_cannon.IsReady) return;
+            foreach(SkillRuntime skill in _skills)
+            {
+                UpdateSkill(deltaTime, skill, fasts);
+            }
 
-            EnemyRuntime target = FindNearestTargetInRange();
+           
+         }
+        private void UpdateSkill(float deltaTime,SkillRuntime skill, List<BattleFact> fasts)
+        {
+            skill.TickCooldown(deltaTime);
+            if (!skill.IsReady) return;
 
-            
+            EnemyRuntime target = FindTargetInRange(skill.Emitter.Position, skill.Emitter.Range);
+
+
             if (target == null) return;//范围内未找到敌怪
 
             //加入此刻（帧）战斗事实，开火
-            fasts.Add(new CannonFired
+            fasts.Add(new SkillCast
             {
+                SkillId = skill.Definition.Id,
+                EmitterId = skill.Emitter.Id,
                 TargetInstanceId = target.InstanceId,
                 TargetPosition = target.Position
             });
-            _cannon.StartCooldown();
+            skill.StartCooldown();
 
-            ApplyCannonDamage(target, fasts);
-         }
+
+            bool isCritical = _random.NextDouble() < skill.CritRate;
+            float amount = isCritical ? skill.Damage * skill.CritDamage : skill.Damage;
+            ApplyDamage(target, amount, isCritical, skill.Definition.Element, fasts);
+        }
 
         /*
          * 如果怪>100000,如何优化？
@@ -180,22 +196,23 @@ namespace Game.Battle
          * 5，ECS / Burst / DOTS
          * 
          */
-        private EnemyRuntime FindNearestTargetInRange()
+        private EnemyRuntime FindTargetInRange(Float2 origin , float range)
         {
             EnemyRuntime best = null;
 
+            float rangeSquared = range * range;
             float minDistanceY = float.PositiveInfinity;//_spawnAnchor.Y - _defenseLineY;
             //选一个离防线最近的怪
-            foreach (EnemyRuntime enemy in _enemies)
+            foreach (EnemyRuntime enemy in Enemies)
             {
                 //不在射程，排除
-                float dx = enemy.Position.X - _cannon.Position.X;
-                float dy = enemy.Position.Y - _cannon.Position.Y;
+                float dx = enemy.Position.X - origin.X;
+                float dy = enemy.Position.Y - origin.Y;
                 float distanceSquared = dx * dx + dy * dy;
-                if (distanceSquared > _attackRangeSquared) continue;
+                if (distanceSquared > rangeSquared) continue;
 
 
-                float dY = enemy.Position.Y - _defenseLineY;//这只怪到防线距离
+                float dY = enemy.Position.Y - Defense.Position.Y;//这只怪到防线距离
                 if ( dY<= minDistanceY)
                 {
                     
@@ -209,14 +226,15 @@ namespace Game.Battle
         }
 
         //应用时机：开火同一时刻 ——迭代阶段——子弹目标敌人碰撞检测，子弹与某个_enemies[i]碰撞检测。触发。
-        private void ApplyCannonDamage(EnemyRuntime target,List<BattleFact> facts)
+        private void ApplyDamage(
+            EnemyRuntime target,
+            float amount,
+            bool isCritical,
+            ElementType element,
+            List<BattleFact> facts)
         {
 
-            //伤害计算
-            float amount = _cannon.Config.BaseAttack;
-            bool isCritical = _random.NextDouble() < _cannon.Config.BaseCritRate;
-            if (isCritical) amount *= _cannon.Config.BaseCritDamage;
-            ElementType element = ElementType.Physical;//实际是子弹的伤害类型
+           
             DamageMatchup matchup = DamageMatchup.Neutral;
             if (target.Definition.WeaknessElement == element)
             {
@@ -251,49 +269,39 @@ namespace Game.Battle
                 Position = target.Position
             });
 
-            _enemies.Remove(target);
+            _enemyRegistry.Remove(target);
 
-            GainExperiencee(target.Definition.XpReward);
+            int levelsGained = _progression.GainExperience(target.Definition.XpReward, _xpPreLevel);
+
+            _cards.AddPendingLevelUps(levelsGained);
         }
 
         private void UpdateEnemyAttacks(float deltaTime, List<BattleFact> facts)
         {
-            foreach(var enemy in _enemies)
+            foreach(var enemy in Enemies)
             {
                 if (!enemy.UpdateDefenseAttack(deltaTime)) continue;
 
-                _state.DefenseHp = Math.Max(0f, _state.DefenseHp - enemy.Definition.DefenseDamage);
+                _defense.ApplyDamage(enemy.Definition.DefenseDamage);
                 facts.Add(new DefenseDamaged
                 {
                     SourceInstanceId = enemy.InstanceId,
                     Amount = enemy.Definition.DefenseDamage,
-                    DefenseHpAfter = _state.DefenseHp
+                    DefenseHpAfter = _defense.Hp
                 });
 
-                if (_state.DefenseHp <= 0f)
+                if (_defense.IsDestroyed)
                     break;//防线摧毁，其他怪不算了。
             }
         }
 
-        //获得经验
-        private void GainExperiencee(int amount)
-        {
-            if (amount <= 0) return;
-
-            _state.Xp += amount;
-            while (_state.Xp >= _xpPreLevel)
-            {
-                _state.Xp -= _xpPreLevel;
-                _state.RunLevel++;
-                _state.PendingLevelUps++;//待处理升级次数，抽卡
-            }
-        }
+        
 
         private void CheckIsOrNoOutcome(List<BattleFact> facts)
         {
-            if (_state.DefenseHp <= 0f)//防线血量归零,失败
+            if (_defense.IsDestroyed)//防线血量归零,失败
             {
-                _state.Outcome = RunOutcome.Defeat;
+                Outcome = RunOutcome.Defeat;
                 facts.Add(new BattleEnded
                 {
                     Outcome = RunOutcome.Defeat
@@ -303,9 +311,9 @@ namespace Game.Battle
 
             }
 
-            if (_enemies.Count <= 0 && _nextCallIndex >= _schedule.Count&&_state.DefenseHp>0f)
+            if (Enemies.Count <= 0 && _spawner.IsFinished )
             {
-                _state.Outcome = RunOutcome.Victory;//怪出完且打完，防线还在，胜利
+                Outcome = RunOutcome.Victory;//怪出完且打完，防线还在，胜利
                 facts.Add(new BattleEnded
                 {
                     Outcome = RunOutcome.Victory
@@ -316,17 +324,17 @@ namespace Game.Battle
             return;
         }
 
-        //卡池选择
+        //________卡池选择_________
         private void TryOpenNextCardOffer(List<BattleFact> facts)
         {
-            if (_state.Outcome.HasValue) return;
-            if (_state.PendingLevelUps <= 0) return;//核心-待处理升级
-            if (_state.CardOffers.Count > 0) return;//已经开选了（Advance开头就处理了这种情况，此处为冗余）
+            if (Outcome.HasValue) return;
+            if (_cards.PendingLevelUps <= 0) return;//核心-待处理升级
+            if (_cards.CardOffers.Count > 0) return;//已经开选了（Advance开头就处理了这种情况，此处为冗余）
 
             string[] cardIds = DrawCardOfferIds();
 
-            ReplaceCardOffers(cardIds);
-            _state.RerollUsed = false;//重选是否使用
+            _cards.SetOffers(cardIds);
+            _cards.ResetReroll();
 
             facts.Add(new CardOffersPresented
             {
@@ -347,12 +355,7 @@ namespace Game.Battle
             return cardIds;
         }
 
-        //刷新并放置卡牌进卡牌候选区，即_state.CardOffers
-        private void ReplaceCardOffers(string[] cardIds)
-        {
-            _state.CardOffers.Clear();//如果之前的有，清空
-            _state.CardOffers.AddRange(cardIds);//等价于 foreach (var x in cardIds) list.Add(x)
-        }
+        
 
 
 
@@ -364,11 +367,14 @@ namespace Game.Battle
         {
             var facts = new List<BattleFact>();
 
-            if (offerIndex < 0 || offerIndex >= _state.CardOffers.Count) return facts;
+            if (offerIndex < 0 || offerIndex >= _cards.CardOffers.Count) return facts;
 
-            string cardId = _state.CardOffers[offerIndex];
+            string cardId = _cards.CardOffers[offerIndex];
 
-            _state.AcquiredCards.Add(cardId);//加入已选卡牌列表
+            //应用卡牌效果
+            ApplyCardEffect(cardId);
+
+            _cards.RecordAcquired(cardId);//加入已选卡牌列表
 
             facts.Add(new CardChosen
             {
@@ -386,16 +392,17 @@ namespace Game.Battle
         {
             var facts = new List<BattleFact>();
 
-            if (_state.CardOffers.Count == 0) return facts;//当前无卡牌选择
+            if (_cards.CardOffers.Count == 0) return facts;//当前无卡牌选择
 
-            if (_state.RerollUsed) return facts;//重掷已经使用
+            if (_cards.RerollUsed) return facts;//重掷已经使用
 
             if (_rules.RerollsPerLevelUp <= 0) return facts;//此三选一使用次数耗尽
 
             string[] cardIds = DrawCardOfferIds();
-            ReplaceCardOffers(cardIds);
+            
+            _cards.SetOffers(cardIds);
 
-            _state.RerollUsed = true;
+            _cards.MarkRerollUsed();
 
             facts.Add(new CardOffersRerolled
             {
@@ -409,21 +416,65 @@ namespace Game.Battle
         {
             var facts = new List<BattleFact>();
 
-            if (_state.CardOffers.Count == 0)
+            if (_cards.CardOffers.Count == 0)
                 return facts;
 
             facts.Add(new CardOfferSkipped());
             CompleteCurrentLevelUp(facts);
             return facts;
         }
+
+
         //结束升级选择。
         private void CompleteCurrentLevelUp(List<BattleFact> facts)
         {
-            _state.CardOffers.Clear();
-            _state.PendingLevelUps = Math.Max(0, _state.PendingLevelUps - 1);
-            _state.RerollUsed = false;
+            _cards.ClearOffers();
+            _cards.ConsumePendingLevelUp();
+            _cards.ResetReroll();
 
             TryOpenNextCardOffer(facts);
+        }
+
+        private void ApplyCardEffect(string cardId)//目前仅支持修改skill属性，不支持解锁技能
+        {
+            
+            if(!_cardPool.TryGetCard(cardId,out CardDefinition card))
+            {
+                throw new InvalidOperationException($"局内卡池未找到{cardId}卡牌。");
+            }
+            
+            // 旧资产里没设定该字段，为 null，视为没有数值效果
+            if (card.Modifiers == null) return;
+
+            //校验、构造再统一加入Skill
+            var pending = new List<(SkillRuntime Skill, StatModifier Modifier)>(card.Modifiers.Count);
+
+            for (int i = 0; i < card.Modifiers.Count; i++)
+            {
+                StatModifierDefinition definition = card.Modifiers[i];
+                if (definition == null) throw new InvalidOperationException($"卡牌 {card.Id} 含有空的修饰器定义。");
+
+                SkillRuntime skill = FindSkill(definition.TargetSkillId);
+                pending.Add((skill,new StatModifier(definition.Stat, definition.Operation, definition.Value, card.Id)));
+                
+            }
+
+            for (int i = 0; i < card.Modifiers.Count; i++)
+            {
+                pending[i].Skill.AddModifier(pending[i].Modifier);
+            }
+        }
+
+
+        private SkillRuntime FindSkill(string skillId)
+        {
+            foreach (SkillRuntime skill in _skills)
+            {
+                if (string.Equals(skill.Definition.Id, skillId, StringComparison.Ordinal))
+                    return skill;
+            }
+
+            throw new InvalidOperationException($"技能未解锁或不存在：{skillId}");
         }
     }
 }

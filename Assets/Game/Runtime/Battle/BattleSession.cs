@@ -11,6 +11,7 @@ namespace Game.Battle
     public class BattleSession : MonoBehaviour
     {
         [SerializeField] private Transform _cannonAnchor;
+        //[SerializeField] private Transform _secondaryCannonAnchor;//发射非物理元素技能处
         [SerializeField] private Transform _defenseLineAnchor;
         [SerializeField] private Transform _enemySpawnAnchor;
         [SerializeField] private float _startingDefenseHp = 100f;
@@ -35,38 +36,56 @@ namespace Game.Battle
             MachineBeastDatabase beastDb = Load<MachineBeastDatabase>("Config/MachineBeastDatabase");
             MachineSquadDatabase squadDb = Load<MachineSquadDatabase>("Config/MachineSquadDatabase");
             CardDatabase cardDb = Load<CardDatabase>("Config/CardDatabase");
-
+            SkillDatabase skillDb = Load<SkillDatabase>("Config/SkillDatabase");
+            EmitterDatabase emitterDb = Load<EmitterDatabase>("Config/EmitterDatabase");
+            
             //BattleLayoutConfigAsset layout = Load<BattleLayoutConfigAsset>("Config/BattleLayoutConfig");
-            CannonConfigAsset cannon = Load<CannonConfigAsset>("Config/CannonConfig");
+            //CannonConfigAsset cannon = Load<CannonConfigAsset>("Config/CannonConfig");
             GameRulesConfigAsset rules = Load<GameRulesConfigAsset>("Config/GameRulesConfig");
 
 
             var builder = new BattleSetupBuilder(squadDb, beastDb, cardDb);
 
+            //把各种发射器加入emitters
+            if (!emitterDb.TryGetEmitter("EMITTER_CANNON", out EmitterDefinition cannonEmitter))
+                throw new InvalidOperationException("找不到大炮发射器：EMITTER_CANNON");
             
+            var defenseLine = new DefenseLineSetup
+            {
+                Position = ToFloat2(_defenseLineAnchor.position),
+                MaxHp = _startingDefenseHp
+            };
+            var emitters = new[]
+            {
+                new EmitterSetup
+                {
+                    Id = cannonEmitter.Id,
+                    Position = ToFloat2(_cannonAnchor.position),
+                    Range = cannonEmitter.Range
+                }
+            };
 
             var setup = new BattleSetup(
                 builder.BuildSchedule(content),
                 ToFloat2(_enemySpawnAnchor.position),
-                _defenseLineAnchor.position.y,
-                cannon.Config,
-                ToFloat2(_cannonAnchor.position),
+                defenseLine,
+                emitters,
+                skillDb.Skills,
                 rules.Config,
                 builder.BuildCardPool(content),
                 xpPerLevel:100);
-
-            var state = new RunState
+            var progression = new ProgressionRuntime
             {
-                LevelId = content.Id,
-                DefenseMaxHp = _startingDefenseHp,
-                DefenseHp = _startingDefenseHp,
-                RunLevel = 1,
-                Xp = 0,
-                PendingLevelUps = 0
+                RunLevel = 1
             };
+            var cards = new CardRuntime();
+            var resources = new ResourceBagRuntime();
+
             _simulation = new BattleSimulation(
                 setup,
-                state,
+                progression,
+                cards,
+                resources,
                 new System.Random(_randomSeed));
             if(_simulation==null) throw new InvalidOperationException("BattleSimulation未成功启动。");
             Debug.Log("BattleSession 启动，关隘 LEVEL_001 已加载。");
@@ -115,13 +134,17 @@ namespace Game.Battle
 
         private void ApplyFacts(IReadOnlyList<BattleFact> facts)
         {
-            if (facts.Count == 0) return;
+            if (facts.Count > 0)
+            {
 
-            LogFacts(facts);
+                LogFacts(facts);
 
-            _battleView.ApplyFacts(facts);
+                _battleView.ApplyFacts(facts);
 
-            _cardChoiceView.ApplyFacts(facts);
+                _cardChoiceView.ApplyFacts(facts);
+            }
+
+            SyncPauseState();
         }
 
 
@@ -150,8 +173,8 @@ namespace Game.Battle
                     EnemySpawned e =>
                         $"敌人生成：EnemySpawned {e.DefinitionId} #{e.InstanceId}，位置({e.Position.X:F2}, {e.Position.Y:F2})",
 
-                    CannonFired e =>
-                        $"大炮开火：CannonFired 目标 #{e.TargetInstanceId}",
+                    SkillCast e =>
+                        $"技能释放：SkillCast {e.SkillId}，发射器 {e.EmitterId}，目标 #{e.TargetInstanceId}",
 
                     EnemyDamaged e =>
                         $"敌人受伤：EnemyDamaged #{e.TargetInstanceId} 受到 {e.Amount:F1} 点伤害（{(e.IsCritical ? "暴击" : "没暴击")}，{e.Matchup}），剩余 {e.HpAfter:F1}",
@@ -199,6 +222,21 @@ namespace Game.Battle
         private Float2 ToFloat2(Vector2 position)
         {
             return new Float2(position.x, position.y);
+        }
+
+
+        private void SyncPauseState()
+        {
+            bool waitForCard = _simulation.Cards.CardOffers.Count > 0;
+
+            if (waitForCard)
+            {
+                Time.timeScale = 0f;
+            }
+            else
+            {
+                Time.timeScale = 1f;
+            }
         }
     }
 }

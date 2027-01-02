@@ -89,10 +89,8 @@ namespace Game.Tests.Battle
                 ResistanceMultiplier = 0.75f
             };
 
-            var state = new RunState
+            var progression = new ProgressionRuntime
             {
-                DefenseMaxHp = 100f,
-                DefenseHp = 100f,
                 RunLevel = initialLevel,
                 Xp = initialXp
             };
@@ -104,14 +102,15 @@ namespace Game.Tests.Battle
                 cannonConfig,
                 new Float2(0f, 0f),
                 rules,
-                state,
                 CreateCardPool(),
                 new Random(1),
-                xpPerLevel);
+                xpPerLevel,
+                defenseMaxHp: 100f,
+                progression: progression);
         }
 
         // 测试：战斗中击杀敌人升一级时，会打开三张互不相同且属于本关卡池的候选卡，
-        // 写入 RunState.CardOffers，并发出包含同样卡牌 ID 的 CardOffersPresented 事实。
+        // 写入 simulation.Cards.CardOffers，并发出包含同样卡牌 ID 的 CardOffersPresented 事实。
         [Test]
         public void Advance_LevelUpWhileBattleContinues_OpensThreeDistinctConfiguredOffers()
         {
@@ -135,14 +134,14 @@ namespace Game.Tests.Battle
 
             Assert.That(presented.CardIds.All(id => allowedIds.Contains(id)), Is.True);
             Assert.That(
-                simulation.State.CardOffers.ToArray(),
+                simulation.Cards.CardOffers.ToArray(),
                 Is.EqualTo(presented.CardIds));
 
-            Assert.That(simulation.State.RunLevel, Is.EqualTo(2));
-            Assert.That(simulation.State.Xp, Is.EqualTo(10));
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(1));
-            Assert.That(simulation.State.RerollUsed, Is.False);
-            Assert.That(simulation.State.Outcome, Is.Null);
+            Assert.That(simulation.Progression.RunLevel, Is.EqualTo(2));
+            Assert.That(simulation.Progression.Xp, Is.EqualTo(10));
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(1));
+            Assert.That(simulation.Cards.RerollUsed, Is.False);
+            Assert.That(simulation.Outcome, Is.Null);
         }
 
         // 测试：已经出现候选卡但还没处理时，继续 Advance 不会推进时间，也不会生成后续敌人，
@@ -159,17 +158,17 @@ namespace Game.Tests.Battle
 
             simulation.Advance(0f);
 
-            string[] offersBefore = simulation.State.CardOffers.ToArray();
+            string[] offersBefore = simulation.Cards.CardOffers.ToArray();
 
             IReadOnlyList<BattleFact> pausedFacts = simulation.Advance(5f);
 
             Assert.That(pausedFacts, Is.Empty);
             Assert.That(simulation.Enemies, Is.Empty);
             Assert.That(
-                simulation.State.CardOffers.ToArray(),
+                simulation.Cards.CardOffers.ToArray(),
                 Is.EqualTo(offersBefore));
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(1));
-            Assert.That(simulation.State.Outcome, Is.Null);
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(1));
+            Assert.That(simulation.Outcome, Is.Null);
         }
 
         // 测试：升了多级时，这次只展示一组三张卡，不会一次生成 12 张；
@@ -186,9 +185,9 @@ namespace Game.Tests.Battle
 
             IReadOnlyList<BattleFact> facts = simulation.Advance(0f);
 
-            Assert.That(simulation.State.RunLevel, Is.EqualTo(5));
-            Assert.That(simulation.State.PendingLevelUps, Is.EqualTo(4));
-            Assert.That(simulation.State.CardOffers.Count, Is.EqualTo(3));
+            Assert.That(simulation.Progression.RunLevel, Is.EqualTo(5));
+            Assert.That(simulation.Cards.PendingLevelUps, Is.EqualTo(4));
+            Assert.That(simulation.Cards.CardOffers.Count, Is.EqualTo(3));
             Assert.That(facts.OfType<CardOffersPresented>().Single().CardIds.Length,
                 Is.EqualTo(3));
         }
@@ -207,8 +206,8 @@ namespace Game.Tests.Battle
 
             IReadOnlyList<BattleFact> facts = simulation.Advance(0f);
 
-            Assert.That(simulation.State.Outcome, Is.EqualTo(Game.Save.RunOutcome.Victory));
-            Assert.That(simulation.State.CardOffers, Is.Empty);
+            Assert.That(simulation.Outcome, Is.EqualTo(RunOutcome.Victory));
+            Assert.That(simulation.Cards.CardOffers, Is.Empty);
             Assert.That(facts.OfType<CardOffersPresented>(), Is.Empty);
         }
     }

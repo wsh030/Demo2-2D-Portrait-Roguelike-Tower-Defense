@@ -52,11 +52,6 @@ namespace Game.Tests.Battle
                 WeaknessMultiplier = 1.5f,
                 ResistanceMultiplier = 0.75f
             };
-            var state = new RunState
-            {
-                DefenseMaxHp = 1000f,
-                DefenseHp = 1000f
-            };
             CardPool cardPool = builder.BuildCardPool(content);
             var simulation = BattleSimulationTestFactory.Create(
     schedule,
@@ -65,7 +60,6 @@ namespace Game.Tests.Battle
     cannonConfig,
     new Float2(9999f, 9999f),
     rulesConfig: rules,
-    state: state,
     cardPool: cardPool,
     random: new System.Random(1));
             simulation.Advance(100f);
